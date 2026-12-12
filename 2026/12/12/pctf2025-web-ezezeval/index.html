@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web1 · Estelle's Blog</title>
+<meta name="description" content="Estelle's Blog">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github.min.css">
+<meta name="generator" content="Hexo 8.1.1"></head>
+<body>
+<header class="site-header">
+  <div class="wrap nav-wrap">
+    <a class="logo" href="/">Estelle</a>
+    <nav>
+      <a href="/" >CTF WP</a>
+      <a href="/fitness/">健身</a>
+      <a href="/about">关于</a>
+    </nav>
+  </div>
+</header><main class="wrap">
+  <article class="post">
+  <header class="post-head">
+    <h1>Web1</h1>
+    <div class="meta">
+      <time>2026-12-12</time>
+      · <a href="/categories/CTF/">CTF</a> 
+      · <span class="tag">#Web</span> 
+    </div>
+  </header>
+
+  <div class="post-body">
+<p>想着大二了，得拓宽一点知识面，以后比赛、项目都更有用一点，所以开始猛猛补web。</p>
+<p>之前的学习方法有问题，很多知识没有做好复盘和笔记，导致基础打得不好，现在逼自己写博客，希望有好转吧。</p>
+<p>这题是PCTF2025的挑战题ezezeval，毕竟是整个ctf的生涯起点也是自己警校的比赛，好好看一下。</p>
+<h2 id="_1">一、认识</h2>
+<p><img src="/img/pctf2025-web-ezezeval/1797073712442.png" alt="1797073712442"></p>
+<p>一个eval结果，把通过POST方法传的参数名为Wl&amp;come_to!Pctf_2025?的值当成PHP语句解析，打RCE</p>
+<p>相比不可能这么简单，没有黑名单，以前初学web什么都不懂只会一个一个傻傻地测，现在知道可以看一下phpinfo去看disabled_functions和open_basedir</p>
+<p>但是要注意名字里有一个&amp;字符，POST请求默认表单编码的请求体是application/x-www-form-urlencoded，会把&amp;当成分隔符解析，变成W1  come_to!Pctf_2025?=...，可以URL编码绕过一下，剩下的！和？无所谓</p>
+<p>然后传入phpinfo();，注意要传一个完整的语句，看到phpinfo：</p>
+<p><img src="/img/pctf2025-web-ezezeval/1797074276689.png" alt="1797074276689"></p>
+<p>找几个关键信息：</p>
+<p><img src="/img/pctf2025-web-ezezeval/1797074316679.png" alt="1797074316679"></p>
+<p><img src="/img/pctf2025-web-ezezeval/1797074357309.png" alt="1797074357309"></p>
+<p><img src="/img/pctf2025-web-ezezeval/1797074395172.png" alt="1797074395172"></p>
+<p>可以看到disable_functions ban了非常多，基本我能想到的都ban了，然后open_basedir决定了php只能读/var/www/html里面的，但是题目说flag本身在根目录下，很难办</p>
+<h2 id="_2">二，分析</h2>
+<p>然后就去看XCTF 9th final（本题改编自）上的原题，包括去搜了很多公开的资料和方法，都有点复杂，也没怎么深入了解尝试</p>
+<p>直到后来在补基础知识点，了解到服务器本身进程和加载的模块之间的关系，Apache是本题的服务器，而php模块（mod_php)只是内嵌的一个进程</p>
+<p><img src="/img/pctf2025-web-ezezeval/1797074795613.png" alt="1797074795613"></p>
+<p>具体一点：Apache 是 Web 服务器：监听端口、接收 HTTP 请求、处理静态文件、访问控制、URL 重写。它是宿主进程。而PHP 是一门脚本语言，本身不会"上网"。它必须挂到 Web 服务器上才能处理网页请求。挂的方式之一就是作为 Apache 的模块（mod_php）嵌入 Apache 进程内部。</p>
+<p>一次请求的流程
+浏览器发请求 → Apache 收到
+Apache 看 URL：如果是 .html 静态文件，自己直接返回；如果是 .php，就转交给内部的 PHP 模块
+PHP 执行代码，把结果还给 Apache
+Apache 把结果包装成 HTTP 响应发回浏览器
+所以 PHP 是在 Apache 的"肚子"里跑的，两者共享同一个进程——这就是 phpinfo 里 Server API = Apache 2.0 Handler 的含义。</p>
+<p>所以Apache的一些功能不受php的限制，也就不用管什么disable_functions和open_basedir了</p>
+<h2 id="_3">三，实操</h2>
+<p>我们知道Apache里面有一个配置指令是ErrorDocument，用来定义"发生错误时返回什么"</p>
+<p>例如：</p>
+<p>ErrorDocument 404 /notfound.html        # 指向一个页面
+ErrorDocument 403 "Access denied"        # 直接返回一段文字
+ErrorDocument 500 /error.php             # 交给 PHP 脚本处理</p>
+<p>这就是我们不去自己写语法定义时候ErrorDocument执行的规则，那我们现在可以自己写语法去定义。</p>
+<p>先看看有什么语法：</p>
+<p><img src="/img/pctf2025-web-ezezeval/1797075658053.png" alt="1797075658053"></p>
+<p>好的，明文能看到%{file:}是唯一能读文件的</p>
+<p>但是要注意这个指令平时就只是一条静默的规则，我们需要通过触发404让Apache执行后面的东西</p>
+<p>深层原理是Apache 核心调用 ap_expr 表达式引擎对字符串求值一遍，把 %{...} 替换成实际值，再把结果写给浏览器。当它识别到%{file:...}，把冒号后面的文件路径当参数，然后Apache 以自己的进程身份（通常是 www-data）调用 open() / read() 打开这个绝对路径。之后文件内容被原样读进内存，作为字符串插回错误页模板。最终 HTTP 响应体里就是文件内容。</p>
+<p>这题的flag本身就可以直接通过www-data读，无需提权，如果想再考一层的话，应该也可以考一下吧</p>
+<p>那我们怎么给Apache写入这条指令呢，就是通过.htaccess(Apache的目录级配置)，具体通过file_put_contents函数，这个不在disable_functions里，正常应该是看到不在黑名单里就想到这个办法，还是不够强。</p>
+<p>但是注意file_put_contents还是php侧的，只能写在/var/www/html里，而Apahce也只会在网站根目录找.htaccess</p>
+<p>完整payload:</p>
+<p><img src="/img/pctf2025-web-ezezeval/1797076443692.png" alt="1797076443692"></p>
+<h2 id="_4">四，思考</h2>
+<p>这题整体做下来能学到的东西非常多，包括对web整体的架构，一些细节方面都有了深入的认识，然后这题应该还是有很多别的做法吧，我也不太了解，本人试过写symlink软连接，但是被拦了，等等。</p>
+<p>然后今年lzz出的挑战题在2025年的基础上好像把basedir全ban了，打php2shell，目前还没成功，继续加油吧</p>
+  </div>
+
+  <nav class="post-nav">
+    <a class="next" href="/2026/05/13/2026-PolarisCTF-crypto-wp/">2026-PolarisCTF-crypto-wp →</a>
+  </nav>
+</article>
+
+<script>window.MathJax = undefined;</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.querySelector('.post-body'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Estelle · CTF & My Life</span>
+  </div>
+</footer>
+</body>
+</html>
