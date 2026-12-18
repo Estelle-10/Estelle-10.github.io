@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <search>
   <entry>
-    <title>Web1</title>
+    <title>Web2</title>
     <url>/2026/12/18/pctf2026-web-挑战题/</url>
     <content><![CDATA[<p>和去年那题一样，php版本变成了7.4.33，但是更难的是flag的路径没有告诉我们，需要自己找，所以之前的ErrorDocument读取失败了，那么需要重新想办法绕过open_basedir和disable_functions，本文介绍三种办法。</p>
 <p>第一种和第二种的整体思路都是一样的：</p>
