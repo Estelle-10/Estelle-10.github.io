@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web1 · Estelle's Blog</title>
+<meta name="description" content="Estelle's Blog">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github.min.css">
+<meta name="generator" content="Hexo 8.1.1"></head>
+<body>
+<header class="site-header">
+  <div class="wrap nav-wrap">
+    <a class="logo" href="/">Estelle</a>
+    <nav>
+      <a href="/" >CTF WP</a>
+      <a href="/fitness/">健身</a>
+      <a href="/about">关于</a>
+    </nav>
+  </div>
+</header><main class="wrap">
+  <article class="post">
+  <header class="post-head">
+    <h1>Web1</h1>
+    <div class="meta">
+      <time>2026-12-18</time>
+      · <a href="/categories/CTF/">CTF</a> 
+      · <span class="tag">#Web</span> 
+    </div>
+  </header>
+
+  <div class="post-body">
+<p>和去年那题一样，php版本变成了7.4.33，但是更难的是flag的路径没有告诉我们，需要自己找，所以之前的ErrorDocument读取失败了，那么需要重新想办法绕过open_basedir和disable_functions，本文介绍三种办法。</p>
+<p>第一种和第二种的整体思路都是一样的：</p>
+<p>df只是在函数表项上拦截，只拦按名字解析，没删函数体本身，所以我们要绕开名字。第一步是拿C函数指针。通过PHP7的任意内存读直接从内存里把 zif_system 的指针挖出来。那之后该怎么调用呢？拿一个 C 函数指针，怎么用 PHP 调用它？JVM/VM 里凡是"可调用对象"最终都收敛到一个 handler 函数指针，闭包正好是 PHP 暴露出来的、结构里带 handler 字段的可调用对象。于是有了第二步：</p>
+<p><img src="/img/pctf2026-web-%E6%8C%91%E6%88%98%E9%A2%98/1797593440942.png" alt="1797593440942"></p>
+<h2 id="spldoublylinkedlist-uaf">第一种办法：SplDoublyLinkedList UAF</h2>
+<p>用Godzilla的php7-SplDoublyLinkedList-uaf载荷</p>
+<p>问题出在 SplDoublyLinkedList::offsetUnset()：它删除元素时，先把节点从双向链表摘掉（element-&gt;prev-&gt;next = element-&gt;next），然后销毁 zval。但如果这个 zval 的 __destruct() 里又回头调用链表的 next()/prev()，迭代器 current 指针仍指向刚被 free 的那块节点内存——use-after-free。</p>
+<p>载荷用 200 个 DanglingTrigger 串成链，每个析构函数里做 offsetUnset → push(123) → offsetUnset，连锁触发后，所有链表的 current-&gt;next 都指向同一块 freed chunk。这就是后面的 writable 支点。</p>
+<p>但是想要更好地理解后面所有偏移，得先记住 PHP 7 的三个结构：</p>
+<ul>
+<li>zval（16 字节）：value(8 字节联合体，存指针/整数) + u1.type_info(4 字节，低 1 字节是 type) + u2(4 字节)。</li>
+<li>zend_string（头 24 字节）：gc.refcount(offset 0, 4 字节) + h(offset 8) + len(offset 16) + val<a href="从 offset 24 开始"></a>。strlen() 返回的就是 len 字段。</li>
+<li>zend_closure：一块约 0x138 字节的结构，内部有 internal_function.handler 函数指针（offset 0x68）和 function type（offset 0x38）。</li>
+</ul>
+<p>关键魔法：引用计数和字符串长度能被对齐到同一个位置，这是整个长度欺骗的核心。</p>
+<h3 id="freed-chunk">从 freed chunk 到“任意地址读”</h3>
+<p>堆布局：常量 SIZE_ELEM_STR = 40 - 24 - 1 = 15。freed 的 DLL 节点是 40 字节的 chunk，而一个 15 字符的字符串正好占 24(头) + 15 + 1(\0) = 40 字节——完美占位。载荷把它写进那块内存，并在字符串数据区伪造一个 zval（value 填 0x12345678，type 填字符串类型）。</p>
+<p>长度欺骗：调用 201 次 next()，每个链表的 current 都移到那个假元素上，于是它的引用计数被累加。因为这个 rc 字段和字符串 len 字段在假布局里重叠，strlen($fake_dll_element) 从 15 突然变得很大——字符串"膨胀"了，现在它能读写后面整片连续内存。这就是 if(strlen(...) &lt;= 15) die('failed') 这个成功判据的由来。</p>
+<p>泄漏三个块：膨胀后的字符串后面排着 50 个带标记的字符串（标记 STR_MARKER=0xcf5ea1 写在各字符串 offset +0x18，索引写在 +0x20）。载荷每 40 字节扫一次，找到 3 个标记串并释放它们——得到 3 个地址已知、内容可读写的 40 字节 chunk。回显 Address of first RW chunk 就是第一个的地址。</p>
+<p>任意读：把其中一个 chunk 用 $rw_dll-&gt;push([3]) 占成一个 zend_array，再改 zval 的 type 让 PHP 把它当字符串看。于是 read($addr) 可以这样做：把 zend_string* 指向 $addr - 0x10，那块内存开头的"len"字段就等于 $addr 处的值，strlen() 把它返回出来——一次纯 PHP 调用，等价于任意地址读 8 字节。</p>
+<h3 id="zval_ptr_dtor-system">从 zval_ptr_dtor 一路挖到 system()</h3>
+<p>这一步全靠 read()，是纯地址推导</p>
+<ul>
+<li>read($array_addr + 0x30) —— zend_array 结构 offset 0x30 是 pDestructor 指针，即 zval_ptr_dtor 的地址（回显第二行）。这是 PHP 二进制里的函数地址。</li>
+<li>找二进制基址：把该地址按页向下对齐，逐页递减搜索 ELF magic 0x10102464c457f（即小端 \x7fELF），找到 PHP 可执行文件的加载基址。这一步同时化解了 PIE 和 ASLR。</li>
+<li>解析 ELF：读 program headers（e_phoff/e_phentsize/e_phnum），从 PT_LOAD 段里拿到可读写数据段 data_addr 和代码段大小。</li>
+<li>定位函数表：扫描数据段，找同时满足"解引用 8 字节 == constant"和"再往后 4 项解引用 == bin2hex"的位置——这两个魔数（0x746e6174736e6f63 / 0x786568326e6962）是 basic_functions 模块函数表的指纹。</li>
+<li>找 system：函数表每项 0x20 字节，遍历，read(f_entry, 6) == 0x6d6574737973（即 "system"）时，取 read(addr + 8) 就是 handler——zif_system。</li>
+</ul>
+<p>最后实现偷梁换柱：</p>
+<p><img src="/img/pctf2026-web-%E6%8C%91%E6%88%98%E9%A2%98/1797593905464.png" alt="1797593905464"></p>
+<h2 id="unserialize-var_hash-uaf">第二种办法：unserialize var_hash UAF</h2>
+<p>然后第二个办法是打一个 unserialize var_hash 的 UAF：</p>
+<p>PHP 7.4.33 的 <code>zend_user_unserialize()</code>（<code>Zend/zend_interfaces.c</code>）在调用用户实现的 <code>Serializable::unserialize()</code> 时，没有增加 <code>BG(serialize_lock)</code>。</p>
+<p>如果 <code>unserialize()</code> 方法内部再次调用 <code>unserialize()</code>，内层解析会看到：</p>
+<p><code>BG(serialize_lock) == 0</code></p>
+<p><code>BG(unserialize).level &gt; 0</code></p>
+<p>于是 <code>php_var_unserialize_init()</code> 会复用外层的 <code>var_hash</code>，而不是创建新的解析上下文。</p>
+<p>构造如下 gadget：</p>
+<figure class="highlight php"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">class CachedData implements Serializable {</span><br><span class="line">  public function serialize() { return &#x27;&#x27;; }</span><br><span class="line">  public function unserialize($data) {</span><br><span class="line">    @unserialize($data)-&gt;x = 0;</span><br><span class="line">  }</span><br><span class="line">}</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p>外层 payload 结构：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">a:41:{</span><br><span class="line"> i:0; C:10:&quot;CachedData&quot;:&lt;len&gt;:{ O:8:&quot;stdClass&quot;:8:{ p0..p7 } }</span><br><span class="line"> i:1..i:32; s:280:&quot;&lt;spray&gt;&quot;</span><br><span class="line"> i:33..i:40; R:4..R:11</span><br><span class="line">}</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p>关键步骤：</p>
+<ol>
+<li>外层数组是 <code>var_hash</code> slot 1；</li>
+<li><code>CachedData</code> 对象是 slot 2；</li>
+<li>内层 <code>stdClass</code> 是 slot 3；</li>
+<li><code>stdClass</code> 的 8 个属性 zval 被压入共享 <code>var_hash</code> 的 slot 4~11，这些 zval 位于属性 HashTable 的 <code>arData</code> 中；</li>
+<li><code>-&gt;x = 0</code> 插入第 9 个属性，HashTable 从 <code>nTableSize=8</code> 扩容到 16，原来的 320 字节 <code>arData</code> 被释放；</li>
+<li><code>var_hash</code> 的 slot 4~11 仍然指向已释放的旧 <code>arData</code>，形成悬空指针；</li>
+<li>外层继续解析 32 个长度为 280 的字符串。<code>zend_string</code> 分配大小为 <code>24 + 280 + 1 = 305</code>，经 ZendMM 对齐后正好落入 320 字节 bin，回收刚才释放的 <code>arData</code>；</li>
+<li><code>arData</code> 的 bucket[0] 在分配块偏移 <code>0x40</code>，而 spray 字符串内容从分配块偏移 <code>0x18</code> 开始，因此 bucket[0] 的 zval 落在 spray 内容偏移 <code>0x28</code>；</li>
+<li><code>R:4</code> 解析 slot 4 时，对 spray 内容偏移 <code>0x28</code> 的 zval 执行 <code>ZVAL_MAKE_REF</code>，把 8 字节堆指针和 <code>IS_REFERENCE_EX</code> 类型写进 spray；</li>
+<li>遍历 <code>$result[1..32]</code>，找到被改写的 spray，读取偏移 <code>0x28</code> 的 8 字节指针，得到堆地址。</li>
+</ol>
+<h3 id="_1">任意内存读</h3>
+<p>复用同一个 UAF，把 spray 内容偏移 <code>0x28</code> 的 zval 伪造成 <code>IS_STRING</code>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">+0x28: value = addr - 0x18 - bias</span><br><span class="line">+0x30: type  = 6  // IS_STRING</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p><code>R:4</code> 会把该 zval 包成 reference，<code>$result[33]</code> 就变成 PHP 眼中的字符串。这个字符串的 <code>zend_string*</code> 被伪造成 <code>addr - 0x18 - bias</code>，其 <code>val[]</code> 起始地址为 <code>addr - bias</code>，因此：</p>
+<figure class="highlight php"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">substr($result[33], $bias, $n)</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p>可以读取 <code>addr</code> 处的任意内存。</p>
+<p>伪造 <code>zend_string</code> 的 <code>len</code> 字段位于 <code>addr - 8 - bias</code>，脚本会从 <code>bias=0</code> 开始按 8 字节步进尝试，直到该位置的值足够大。要一次读整个 ZendMM 2MB chunk 时，把目标设为 <code>chunk + 8</code>，长度字段正好落在 <code>chunk + 0</code> 的 <code>zend_mm_chunk.heap</code> 指针上，可覆盖整个 chunk。</p>
+<h3 id="zend_ce_closureclosure_handlers-zif_system">定位 <code>zend_ce_closure</code>、<code>closure_handlers</code> 和 <code>zif_system</code></h3>
+<p>创建大量：</p>
+<figure class="highlight php"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">Closure::fromCallable(&#x27;var_dump&#x27;)</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p>Closure 对象在堆中形成连续分布。扫描 chunk 内存中的对象 zval，类型为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">IS_OBJECT_EX = 0x308</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p>顺着 zval 中的对象指针读取 <code>zend_object</code>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">+0x00 gc</span><br><span class="line">+0x10 ce</span><br><span class="line">+0x18 handlers</span><br><span class="line">+0x38 func.type</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p>大量对象共享同一个 <code>ce</code> 和 <code>handlers</code>，由此得到：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">zend_ce_closure</span><br><span class="line">closure_handlers</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p>再读 Closure 对象的 <code>func.internal_function.module</code>（对象偏移 <code>+0x70</code>），拿到 <code>standard</code> 模块的 <code>zend_module_entry*</code>。模块结构中：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">module + 40 -&gt; functions  // zend_function_entry[] 静态函数表</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p>标准模块函数表中第 120 项是 <code>system</code>（在 PHP 7.4.33 的 <code>ext/standard/basic_functions.c</code> 中按源码顺序编号，脚本中会读取 fname 字符串确认）。<code>zend_function_entry</code> 布局：</p>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">struct</span> <span class="title.class_">_zend_function_entry</span> <span class="punctuation">{</span></span><br><span class="line">  <span class="keyword">const</span> <span class="keyword">char</span> <span class="operator">*</span>fname<span class="punctuation">;</span></span><br><span class="line">  zif_handler handler<span class="punctuation">;</span></span><br><span class="line">  <span class="punctuation">.</span><span class="punctuation">.</span><span class="punctuation">.</span></span><br><span class="line"><span class="punctuation">}</span><span class="punctuation">;</span></span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p>所以：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">functions[120].handler = zif_system</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p><code>disable_functions</code> 只修改运行时函数表中的可用性，不会改掉模块原始的静态 <code>zend_function_entry[]</code>，因此可以绕过禁用直接拿到 <code>zif_system</code> 地址。</p>
+<h3 id="closure-zif_system">伪造 Closure 并调用 <code>zif_system</code></h3>
+<p>PHP 7.4 x64 下 <code>zend_closure</code> 布局：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">0x00  zend_object std       56 字节</span><br><span class="line">0x38  zend_function func     224 字节</span><br><span class="line">0x118 this_ptr</span><br><span class="line">0x128 called_scope</span><br><span class="line">0x130 orig_internal_handler</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p><code>zend_internal_function.handler</code> 在 <code>func + 0x30</code>，即对象偏移 <code>0x68</code>。</p>
+<p>在 400 字节的 PHP 字符串中构造伪造对象：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line">gc.refcount = 0x7fffffff   // 防止被释放</span><br><span class="line">gc.type_info = 0x18      // GC_OBJECT</span><br><span class="line">ce      = zend_ce_closure</span><br><span class="line">handlers   = closure_handlers</span><br><span class="line">func.type   = 1       // ZEND_INTERNAL_FUNCTION</span><br><span class="line">fn_flags   = ZEND_ACC_CLOSURE | ZEND_ACC_PUBLIC</span><br><span class="line">num_args   = 2</span><br><span class="line">required_num_args = 1</span><br><span class="line">arg_info   = system 函数表项的 arg_info</span><br><span class="line">func.handler = zif_system</span><br><span class="line">module    = standard module</span><br><span class="line">this_ptr   = IS_UNDEF</span><br><span class="line">called_scope = NULL</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p>在字符串偏移 <code>0x180</code> 放入随机 marker，遍历 ZendMM chunk 找到 marker 地址，反推伪造对象地址。因为 marker 变量本身也会在内存中出现一份，脚本会对每个候选地址读取对象头，校验 <code>gc.type_info</code>、<code>ce</code>、<code>handlers</code> 和 <code>handler</code> 是否与预期一致，避免用错副本。</p>
+<p>最后一次 UAF，把 spray 偏移 <code>0x28</code> 的 zval 伪造成：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">value = fake_object_addr</span><br><span class="line">type  = 0x308  // IS_OBJECT_EX</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p><code>R:4</code> 返回后，<code>$result[33]</code> 就是一个指向伪造 Closure 的对象。调用：</p>
+<figure class="highlight php"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">$fn = $result[33];</span><br><span class="line">$fn(&quot;cat /XXXX_flag_...&quot;);</span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p>Zend VM 的 <code>zend_init_dynamic_call_object()</code> 会通过 <code>closure_handlers-&gt;get_closure</code> 取得 <code>&amp;fake-&gt;func</code>，识别 <code>ZEND_ACC_CLOSURE</code> 后压入调用帧，并最终分派到 <code>fake-&gt;func.internal_function.handler</code>，也就是 <code>zif_system</code>。</p>
+<p><code>zif_system</code> 是 C 层实现，内部执行 <code>/bin/sh -c</code>。到这里：</p>
+<ul>
+<li>不经过 PHP 运行时函数表，<code>disable_functions</code> 不生效；</li>
+<li>不经过 PHP stream wrapper，<code>open_basedir</code> 不生效；</li>
+<li>命令以 <code>www-data</code> 身份执行，可直接读取 world-readable 的 flag 文件。</li>
+</ul>
+<h3 id="_2">第三种办法</h3>
+<p>来自出题人的博客，应该是路径竞争： <a href="https://cnup.top/2026/10/23/Open_Basedir-cwd-rename-race/">新式 <code>open_basedir</code> 绕过：通过移动工作目录进行路径竞争实现绕过 — lzz0403's blog</a> </p>
+<p>本人web很多知识点尚未完全弄懂，借助AI完成撰写的，如有误请师傅们多多指正</p>
+  </div>
+
+  <nav class="post-nav">
+    <a class="next" href="/2026/12/12/pctf2025-web-ezezeval/">Web1 →</a>
+  </nav>
+</article>
+
+<script>window.MathJax = undefined;</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.querySelector('.post-body'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Estelle · CTF & My Life</span>
+  </div>
+</footer>
+</body>
+</html>
