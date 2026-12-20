@@ -264,3 +264,35 @@ img{max-width:100%}
   .post-body h2{font-size:20px}
   .archive-item{gap:12px}
 }
+
+/* 首页：方向入口与文章索引 */
+.hero{display:flex;align-items:center;justify-content:space-between;gap:32px;text-align:left;padding:78px 0 62px}
+.hero::before{left:0;transform:none;top:40px}
+.hero-copy{max-width:520px}
+.hero-kicker,.section-kicker{font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:2px;color:var(--accent)}
+.hero h1{font-size:clamp(29px,4.2vw,42px);letter-spacing:1px;line-height:1.45;margin-top:14px}
+.hero .tagline{font-size:15px;letter-spacing:0;margin-top:15px;line-height:1.7}
+.hero .avatar{width:108px;height:108px;flex:none;margin:0}
+.hero-links{display:flex;align-items:center;gap:22px;margin-top:28px;font:13px var(--sans);color:var(--ink-3)}
+.hero-links a{color:var(--accent);border-bottom:1px solid var(--accent)}
+.home-topics{padding:39px 0 36px;border-bottom:1px solid var(--line)}
+.home-topics h2,.section-heading h2{font-size:23px;line-height:1.4;margin-top:5px}
+.topic-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}
+.topic-link{display:flex;justify-content:space-between;align-items:center;padding:17px 20px;border:1px solid var(--line);border-radius:var(--radius);background:var(--paper-2);font:14px var(--sans);transition:background .2s,border-color .2s,transform .2s}
+.topic-link strong{font-size:12px;font-weight:600;color:var(--ink-3)}
+.topic-link:hover{background:var(--accent-soft);border-color:var(--accent);transform:translateY(-2px)}
+.section-heading{display:flex;justify-content:space-between;align-items:end;padding-top:43px}
+.section-heading>a{font:13px var(--sans);color:var(--ink-2);border-bottom:1px solid var(--line)}
+.home-posts .post-list{padding-top:14px}
+.post-item-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.post-item-top .cat{border-bottom:1px solid #e5d2c4;white-space:nowrap}
+.post-head .tag:hover{color:var(--accent-2)}
+@media(max-width:640px){
+  .hero{padding:66px 0 44px;gap:18px}
+  .hero h1{font-size:28px}
+  .hero .avatar{width:68px;height:68px}
+  .topic-links{grid-template-columns:1fr}
+  .post-item-top{align-items:flex-start}
+  .post-item-top .cat{font-size:10.5px;padding:2px 9px}
+}
+@media(max-width:390px){.hero .avatar{display:none}}
