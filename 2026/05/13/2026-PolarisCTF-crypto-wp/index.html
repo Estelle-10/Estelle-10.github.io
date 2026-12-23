@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>2026-PolarisCTF-crypto-wp · Estelle&#39;s Blog</title>
-<meta name="description" content="Estelle&#39;s Blog">
+<title>2026-PolarisCTF-crypto-wp · Estelle's Blog</title>
+<meta name="description" content="Estelle's Blog">
 <link rel="stylesheet" href="/css/style.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github.min.css">
@@ -20,8 +20,7 @@
       <a href="/about">关于</a>
     </nav>
   </div>
-</header>
-<main class="wrap">
+</header><main class="wrap">
   <article class="post">
   <header class="post-head">
     <h1>2026-PolarisCTF-crypto-wp</h1>
@@ -33,7 +32,7 @@
   </header>
 
   <div class="post-body">
-    <p>随便写几笔复盘一下<br>
+<p>随便写几笔复盘一下<br>
 神秘学:<br>
 确实很神秘，本来不知道怎么做的。后来有师傅提醒我说试试poly(x1)=0,然后我就觉得这确实比较需要数学直觉，也提醒我们AI时代下也要多自己动脑子，倒不是真的想多难的问题，但是在这种小细节上明明人是肯定可以感觉出来的<br>
 我也开始反思为什么太过依赖AI，为什么不去自己看看源代码，不去自己感受一下<br>
@@ -47,11 +46,10 @@
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">set_random_seed(<span class="built_in">int</span>.from_bytes(SEED, <span class="string">&#x27;big&#x27;</span>))</span><br></pre></td></tr></table></figure>
 <p>seed是远端固定的，也就是说同一个容器seed一样，那么shuffle之后A的序列也一样，所以每次应该把恢复好的A序列保存在本地，这样就算有报错后面也不用每次都重新跑一遍，而是可以直接用，大大节约时间</p>
 <p>以上就是一些随笔，给自己的Cry之路积攒了宝贵的经验</p>
-
   </div>
 
   <nav class="post-nav">
-    
+    <a class="prev" href="/2026/12/12/pctf2025-web-ezezeval/">← Web1</a>
     <a class="next" href="/2026/03/20/2026-VNCTF-crypto-writeup/">2026-VNCTF-crypto-writeup →</a>
   </nav>
 </article>

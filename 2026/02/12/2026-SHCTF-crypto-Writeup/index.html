@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>2026—SHCTF-crypto-Writeup · Estelle&#39;s Blog</title>
-<meta name="description" content="Estelle&#39;s Blog">
+<title>2026—SHCTF-crypto-Writeup · Estelle's Blog</title>
+<meta name="description" content="Estelle's Blog">
 <link rel="stylesheet" href="/css/style.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github.min.css">
@@ -20,8 +20,7 @@
       <a href="/about">关于</a>
     </nav>
   </div>
-</header>
-<main class="wrap">
+</header><main class="wrap post-layout has-toc">
   <article class="post">
   <header class="post-head">
     <h1>2026—SHCTF-crypto-Writeup</h1>
@@ -31,9 +30,35 @@
       · <a class="tag" href="/tags/ctf-crypto/">#ctf-crypto</a> 
     </div>
   </header>
+    <details class="toc-mobile"><summary>目录</summary>
+<ul class="toc-list">
+<li class="toc-l2"><a href="#Crypto-方向">Crypto 方向</a>
+<ul class="toc-list">
+<li class="toc-l3"><a href="#题目1：阶段1-AES的诞生">题目1：阶段1-AES的诞生</a>
+</li>
+<li class="toc-l3"><a href="#题目2：阶段1-Ez-RSA">题目2：阶段1-Ez_RSA</a>
+</li>
+<li class="toc-l3"><a href="#题目3：阶段1-Stream">题目3：阶段1-Stream</a>
+</li>
+<li class="toc-l3"><a href="#题目4：阶段1-TE">题目4：阶段1-TE</a>
+</li>
+<li class="toc-l3"><a href="#题目5：阶段1-not-eight-length">题目5：阶段1-not_eight_length</a>
+</li>
+<li class="toc-l3"><a href="#题目6：阶段1-古典也颇有韵味啊">题目6：阶段1-古典也颇有韵味啊</a>
+</li>
+<li class="toc-l3"><a href="#题目7：阶段2-Titanium-Lock">题目7：阶段2-Titanium Lock</a>
+</li>
+<li class="toc-l3"><a href="#题目8-10：阶段2-3-hash-1-2-3">题目8-10：阶段2/3-hash 1 2 3</a>
+</li>
+<li class="toc-l3"><a href="#题目11：阶段2-隐藏的子集和？">题目11：阶段2-隐藏的子集和？</a>
+</li>
+</ul>
+</li>
+</ul>
+    </details>
 
   <div class="post-body">
-    <h2 id="Crypto-方向">Crypto 方向</h2>
+<h2 id="Crypto-方向">Crypto 方向</h2>
 <h3 id="题目1：阶段1-AES的诞生">题目1：阶段1-AES的诞生</h3>
 <p>Step 1. 源代码审计<br>
 <img src="/img/2026-SHCTF-crypto-Writeup/AES%E7%9A%84%E8%AF%9E%E7%94%9F/key.png" alt="AES秘钥key的生成方式与时间戳有关"><br>
@@ -114,19 +139,61 @@ exp：得用sage环境运行
 这题也蛮有意思的，两个漏洞，第一个利用start和end简单的线性关系直接得到secret
 第二个是经典的ECDSA椭圆曲线数字签名中，两条消息共用一个k的情况，做个变化可以得出secret
 懒得写脚本了，最后的flag是SHCTF{205436e5-d598-4859-a237-d3f40e7ed45b}</p>
-
   </div>
 
   <nav class="post-nav">
-    <a class="prev" href="/2026/02/13/2026-%E6%98%A5%E7%A7%8B%E6%9D%AF%E5%86%AC%E5%AD%A3%E8%B5%9B-crypto-Writeup/">← 2026-春秋杯冬季赛-crypto-Writeup</a>
-    
+    <a class="prev" href="/2026/02/13/2026-春秋杯冬季赛-crypto-Writeup/">← 2026-春秋杯冬季赛-crypto-Writeup</a>
   </nav>
 </article>
+  <aside class="toc-side"><nav class="post-toc" aria-label="文章目录"><div class="toc-title">目录</div>
+<ul class="toc-list">
+<li class="toc-l2"><a href="#Crypto-方向">Crypto 方向</a>
+<ul class="toc-list">
+<li class="toc-l3"><a href="#题目1：阶段1-AES的诞生">题目1：阶段1-AES的诞生</a>
+</li>
+<li class="toc-l3"><a href="#题目2：阶段1-Ez-RSA">题目2：阶段1-Ez_RSA</a>
+</li>
+<li class="toc-l3"><a href="#题目3：阶段1-Stream">题目3：阶段1-Stream</a>
+</li>
+<li class="toc-l3"><a href="#题目4：阶段1-TE">题目4：阶段1-TE</a>
+</li>
+<li class="toc-l3"><a href="#题目5：阶段1-not-eight-length">题目5：阶段1-not_eight_length</a>
+</li>
+<li class="toc-l3"><a href="#题目6：阶段1-古典也颇有韵味啊">题目6：阶段1-古典也颇有韵味啊</a>
+</li>
+<li class="toc-l3"><a href="#题目7：阶段2-Titanium-Lock">题目7：阶段2-Titanium Lock</a>
+</li>
+<li class="toc-l3"><a href="#题目8-10：阶段2-3-hash-1-2-3">题目8-10：阶段2/3-hash 1 2 3</a>
+</li>
+<li class="toc-l3"><a href="#题目11：阶段2-隐藏的子集和？">题目11：阶段2-隐藏的子集和？</a>
+</li>
+</ul>
+</li>
+</ul>
+</nav></aside>
 
 <script>window.MathJax = undefined;</script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
   onload="renderMathInElement(document.querySelector('.post-body'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+
+<script>
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('.post-toc a, .toc-mobile a'));
+  if(!links.length) return;
+  function targets(){return links.map(function(a){
+    return document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  });}
+  function update(){
+    var y = window.scrollY + 110, cur = -1;
+    targets().forEach(function(el, i){ if(el && el.getBoundingClientRect().top + window.scrollY <= y) cur = i; });
+    links.forEach(function(a, i){ a.classList.toggle('active', i === cur); });
+  }
+  window.addEventListener('scroll', update, {passive:true});
+  window.addEventListener('load', update);
+  update();
+})();
+</script>
 
 </main>
 <footer class="site-footer">

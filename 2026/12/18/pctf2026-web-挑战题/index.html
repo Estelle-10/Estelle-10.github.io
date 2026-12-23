@@ -20,7 +20,7 @@
       <a href="/about">关于</a>
     </nav>
   </div>
-</header><main class="wrap">
+</header><main class="wrap post-layout has-toc">
   <article class="post">
   <header class="post-head">
     <h1>Web2</h1>
@@ -30,6 +30,30 @@
       · <a class="tag" href="/tags/ctf-web/">#ctf-web</a> 
     </div>
   </header>
+    <details class="toc-mobile"><summary>目录</summary>
+<ul class="toc-list">
+<li class="toc-l2"><a href="#spldoublylinkedlist-uaf">第一种办法：SplDoublyLinkedList UAF</a>
+<ul class="toc-list">
+<li class="toc-l3"><a href="#freed-chunk">从 freed chunk 到“任意地址读”</a>
+</li>
+<li class="toc-l3"><a href="#zval_ptr_dtor-system">从 zval_ptr_dtor 一路挖到 system()</a>
+</li>
+</ul>
+</li>
+<li class="toc-l2"><a href="#unserialize-var_hash-uaf">第二种办法：unserialize var_hash UAF</a>
+<ul class="toc-list">
+<li class="toc-l3"><a href="#_1">任意内存读</a>
+</li>
+<li class="toc-l3"><a href="#zend_ce_closureclosure_handlers-zif_system">定位 zend_ce_closure、closure_handlers 和 zif_system</a>
+</li>
+<li class="toc-l3"><a href="#closure-zif_system">伪造 Closure 并调用 zif_system</a>
+</li>
+<li class="toc-l3"><a href="#_2">第三种办法</a>
+</li>
+</ul>
+</li>
+</ul>
+    </details>
 
   <div class="post-body">
 <p>和去年那题一样，php版本变成了7.4.33，但是更难的是flag的路径没有告诉我们，需要自己找，所以之前的ErrorDocument读取失败了，那么需要重新想办法绕过open_basedir和disable_functions，本文介绍三种办法。</p>
@@ -134,14 +158,57 @@
   </div>
 
   <nav class="post-nav">
+    <a class="prev" href="/2026/12/22/2026-year-end-reflection/">← 2026年终总结</a>
     <a class="next" href="/2026/12/12/pctf2025-web-ezezeval/">Web1 →</a>
   </nav>
 </article>
+  <aside class="toc-side"><nav class="post-toc" aria-label="文章目录"><div class="toc-title">目录</div>
+<ul class="toc-list">
+<li class="toc-l2"><a href="#spldoublylinkedlist-uaf">第一种办法：SplDoublyLinkedList UAF</a>
+<ul class="toc-list">
+<li class="toc-l3"><a href="#freed-chunk">从 freed chunk 到“任意地址读”</a>
+</li>
+<li class="toc-l3"><a href="#zval_ptr_dtor-system">从 zval_ptr_dtor 一路挖到 system()</a>
+</li>
+</ul>
+</li>
+<li class="toc-l2"><a href="#unserialize-var_hash-uaf">第二种办法：unserialize var_hash UAF</a>
+<ul class="toc-list">
+<li class="toc-l3"><a href="#_1">任意内存读</a>
+</li>
+<li class="toc-l3"><a href="#zend_ce_closureclosure_handlers-zif_system">定位 zend_ce_closure、closure_handlers 和 zif_system</a>
+</li>
+<li class="toc-l3"><a href="#closure-zif_system">伪造 Closure 并调用 zif_system</a>
+</li>
+<li class="toc-l3"><a href="#_2">第三种办法</a>
+</li>
+</ul>
+</li>
+</ul>
+</nav></aside>
 
 <script>window.MathJax = undefined;</script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
   onload="renderMathInElement(document.querySelector('.post-body'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+
+<script>
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('.post-toc a, .toc-mobile a'));
+  if(!links.length) return;
+  function targets(){return links.map(function(a){
+    return document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  });}
+  function update(){
+    var y = window.scrollY + 110, cur = -1;
+    targets().forEach(function(el, i){ if(el && el.getBoundingClientRect().top + window.scrollY <= y) cur = i; });
+    links.forEach(function(a, i){ a.classList.toggle('active', i === cur); });
+  }
+  window.addEventListener('scroll', update, {passive:true});
+  window.addEventListener('load', update);
+  update();
+})();
+</script>
 
 </main>
 <footer class="site-footer">

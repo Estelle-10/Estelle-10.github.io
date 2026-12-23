@@ -20,7 +20,7 @@
       <a href="/about">关于</a>
     </nav>
   </div>
-</header><main class="wrap">
+</header><main class="wrap post-layout has-toc">
   <article class="post">
   <header class="post-head">
     <h1>Web1</h1>
@@ -30,6 +30,18 @@
       · <a class="tag" href="/tags/ctf-web/">#ctf-web</a> 
     </div>
   </header>
+    <details class="toc-mobile"><summary>目录</summary>
+<ul class="toc-list">
+<li class="toc-l2"><a href="#_1">一、认识</a>
+</li>
+<li class="toc-l2"><a href="#_2">二，分析</a>
+</li>
+<li class="toc-l2"><a href="#_3">三，实操</a>
+</li>
+<li class="toc-l2"><a href="#_4">四，思考</a>
+</li>
+</ul>
+    </details>
 
   <div class="post-body">
 <p>想着大二了，得拓宽一点知识面，以后比赛、项目都更有用一点，所以开始猛猛补web。</p>
@@ -82,14 +94,45 @@ ErrorDocument 500 /error.php             # 交给 PHP 脚本处理</p>
   </div>
 
   <nav class="post-nav">
+    <a class="prev" href="/2026/12/18/pctf2026-web-挑战题/">← Web2</a>
     <a class="next" href="/2026/05/13/2026-PolarisCTF-crypto-wp/">2026-PolarisCTF-crypto-wp →</a>
   </nav>
 </article>
+  <aside class="toc-side"><nav class="post-toc" aria-label="文章目录"><div class="toc-title">目录</div>
+<ul class="toc-list">
+<li class="toc-l2"><a href="#_1">一、认识</a>
+</li>
+<li class="toc-l2"><a href="#_2">二，分析</a>
+</li>
+<li class="toc-l2"><a href="#_3">三，实操</a>
+</li>
+<li class="toc-l2"><a href="#_4">四，思考</a>
+</li>
+</ul>
+</nav></aside>
 
 <script>window.MathJax = undefined;</script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
   onload="renderMathInElement(document.querySelector('.post-body'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+
+<script>
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('.post-toc a, .toc-mobile a'));
+  if(!links.length) return;
+  function targets(){return links.map(function(a){
+    return document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  });}
+  function update(){
+    var y = window.scrollY + 110, cur = -1;
+    targets().forEach(function(el, i){ if(el && el.getBoundingClientRect().top + window.scrollY <= y) cur = i; });
+    links.forEach(function(a, i){ a.classList.toggle('active', i === cur); });
+  }
+  window.addEventListener('scroll', update, {passive:true});
+  window.addEventListener('load', update);
+  update();
+})();
+</script>
 
 </main>
 <footer class="site-footer">

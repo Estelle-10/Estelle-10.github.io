@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>2026-VNCTF-crypto-writeup · Estelle&#39;s Blog</title>
-<meta name="description" content="Estelle&#39;s Blog">
+<title>2026-VNCTF-crypto-writeup · Estelle's Blog</title>
+<meta name="description" content="Estelle's Blog">
 <link rel="stylesheet" href="/css/style.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github.min.css">
@@ -20,8 +20,7 @@
       <a href="/about">关于</a>
     </nav>
   </div>
-</header>
-<main class="wrap">
+</header><main class="wrap post-layout has-toc">
   <article class="post">
   <header class="post-head">
     <h1>2026-VNCTF-crypto-writeup</h1>
@@ -31,9 +30,27 @@
       · <a class="tag" href="/tags/ctf-crypto/">#ctf-crypto</a> 
     </div>
   </header>
+    <details class="toc-mobile"><summary>目录</summary>
+<ul class="toc-list">
+<li class="toc-l2"><a href="#Crypto-方向">Crypto 方向</a>
+<ul class="toc-list">
+<li class="toc-l3"><a href="#题目1：math-rsa">题目1：math_rsa</a>
+</li>
+<li class="toc-l3"><a href="#题目2：Schnorr">题目2：Schnorr</a>
+</li>
+<li class="toc-l3"><a href="#题目3：NumberGuesser">题目3：NumberGuesser</a>
+</li>
+<li class="toc-l3"><a href="#题目4：ezov">题目4：ezov</a>
+</li>
+<li class="toc-l3"><a href="#题目5：HD-is-what">题目5：HD_is_what</a>
+</li>
+</ul>
+</li>
+</ul>
+    </details>
 
   <div class="post-body">
-    <h2 id="Crypto-方向">Crypto 方向</h2>
+<h2 id="Crypto-方向">Crypto 方向</h2>
 <h3 id="题目1：math-rsa">题目1：math_rsa</h3>
 <p>需要对等式左边进行化简,有：</p>
 <p class='katex-block'><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mo stretchy="false">(</mo><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo stretchy="false">(</mo><msup><mi>y</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">(</mo><mi>x</mi><mo>−</mo><mi>y</mi><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo>+</mo><mo stretchy="false">(</mo><mi>x</mi><mi>y</mi><mo>+</mo><mn>1</mn><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">(x^2 + 1)(y^2 + 1) = (x - y)^2 + (xy + 1)^2
@@ -201,11 +218,47 @@ exp：</p>
     <a class="next" href="/2026/03/12/2026-SparkCTF-crypto-writeup/">2026-SparkCTF-crypto-writeup →</a>
   </nav>
 </article>
+  <aside class="toc-side"><nav class="post-toc" aria-label="文章目录"><div class="toc-title">目录</div>
+<ul class="toc-list">
+<li class="toc-l2"><a href="#Crypto-方向">Crypto 方向</a>
+<ul class="toc-list">
+<li class="toc-l3"><a href="#题目1：math-rsa">题目1：math_rsa</a>
+</li>
+<li class="toc-l3"><a href="#题目2：Schnorr">题目2：Schnorr</a>
+</li>
+<li class="toc-l3"><a href="#题目3：NumberGuesser">题目3：NumberGuesser</a>
+</li>
+<li class="toc-l3"><a href="#题目4：ezov">题目4：ezov</a>
+</li>
+<li class="toc-l3"><a href="#题目5：HD-is-what">题目5：HD_is_what</a>
+</li>
+</ul>
+</li>
+</ul>
+</nav></aside>
 
 <script>window.MathJax = undefined;</script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
   onload="renderMathInElement(document.querySelector('.post-body'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+
+<script>
+(function(){
+  var links = Array.prototype.slice.call(document.querySelectorAll('.post-toc a, .toc-mobile a'));
+  if(!links.length) return;
+  function targets(){return links.map(function(a){
+    return document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  });}
+  function update(){
+    var y = window.scrollY + 110, cur = -1;
+    targets().forEach(function(el, i){ if(el && el.getBoundingClientRect().top + window.scrollY <= y) cur = i; });
+    links.forEach(function(a, i){ a.classList.toggle('active', i === cur); });
+  }
+  window.addEventListener('scroll', update, {passive:true});
+  window.addEventListener('load', update);
+  update();
+})();
+</script>
 
 </main>
 <footer class="site-footer">
