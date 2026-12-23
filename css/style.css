@@ -303,6 +303,7 @@ img{max-width:100%}
 
 /* ---------- 文章目录（右侧悬浮 / 窄屏折叠） ---------- */
 .post-layout.has-toc{position:relative}
+.toc-side{display:none}
 @media(min-width:1180px){
   .post-layout.has-toc{
     max-width:1140px;
@@ -311,13 +312,15 @@ img{max-width:100%}
     gap:56px;
     align-items:start;
   }
+  .toc-side{
+    display:block;
+    position:sticky;top:92px;align-self:start;
+    max-height:calc(100vh - 120px);overflow-y:auto;
+  }
 }
-.toc-side{display:none}
 .post-toc{
-  position:sticky;top:92px;
   font-family:var(--sans);font-size:13.5px;line-height:1.75;
   padding:22px 0 26px 20px;border-left:1px solid var(--line);
-  max-height:calc(100vh - 130px);overflow-y:auto;
 }
 .toc-title{
   font-size:11.5px;font-weight:700;letter-spacing:2px;color:var(--ink-3);
@@ -349,5 +352,4 @@ img{max-width:100%}
 .toc-mobile .toc-list .toc-list{padding-left:14px}
 @media(min-width:1180px){
   .toc-mobile{display:none}
-  .toc-side{display:block}
 }
