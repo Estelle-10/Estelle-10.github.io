@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>记一次PHP反序列化的初学笔记 · Estelle's Blog</title>
+<meta name="description" content="Estelle's Blog">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github.min.css">
+<meta name="generator" content="Hexo 8.1.1"></head>
+<body>
+<header class="site-header">
+  <div class="wrap nav-wrap">
+    <a class="logo" href="/">Estelle</a>
+    <nav>
+      <a href="/" >CTF</a>
+      <a href="/categories/">分类</a>
+      <a href="/fitness/">健身</a>
+      <a href="/about">关于</a>
+    </nav>
+  </div>
+</header><main class="wrap">
+  <article class="post">
+  <header class="post-head">
+    <h1>记一次PHP反序列化的初学笔记</h1>
+    <div class="meta">
+      <time>2026-12-25</time>
+      · <a href="/categories/ctf-web/">ctf-web</a> 
+      · <a class="tag" href="/tags/ctf-web/">#ctf-web</a> · <a class="tag" href="/tags/PHP%E5%8F%8D%E5%BA%8F%E5%88%97%E5%8C%96/">#PHP反序列化</a> 
+    </div>
+  </header>
+
+  <div class="post-body">
+<p>源码：</p>
+<figure class="highlight php"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">&lt;?php</span></span><br><span class="line"><span class="built_in">highlight_file</span><span class="punctuation">(</span>__FILE__<span class="punctuation">);</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">class</span> <span class="title.class_">Person</span></span><br><span class="line"><span class="punctuation">{</span></span><br><span class="line">    <span class="keyword">public</span> <span class="variable">$name</span><span class="punctuation">;</span></span><br><span class="line">    <span class="keyword">public</span> <span class="variable">$id</span><span class="punctuation">;</span></span><br><span class="line">    <span class="keyword">public</span> <span class="variable">$age</span><span class="punctuation">;</span></span><br><span class="line"><span class="punctuation">}</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">class</span> <span class="title.class_">PersonA</span> <span class="keyword">extends</span> Person</span><br><span class="line"><span class="punctuation">{</span></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">function</span> <span class="title.function_">__destruct</span><span class="punctuation">()</span></span><br><span class="line">    <span class="punctuation">{</span></span><br><span class="line">        <span class="variable">$id</span> <span class="operator">=</span> <span class="variable">$this</span><span class="operator">-&gt;</span><span class="attr">id</span><span class="punctuation">;</span></span><br><span class="line">        <span class="punctuation">(</span><span class="variable">$this</span><span class="operator">-&gt;</span><span class="attr">name</span><span class="punctuation">)</span><span class="operator">-&gt;</span><span class="variable">$id</span><span class="punctuation">(</span><span class="variable">$this</span><span class="operator">-&gt;</span><span class="attr">age</span><span class="punctuation">);</span></span><br><span class="line">    <span class="punctuation">}</span></span><br><span class="line"><span class="punctuation">}</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">class</span> <span class="title.class_">PersonB</span></span><br><span class="line"><span class="punctuation">{</span></span><br><span class="line">    <span class="keyword">private</span> <span class="variable">$name</span><span class="punctuation">;</span></span><br><span class="line">    <span class="keyword">private</span> <span class="variable">$id</span><span class="punctuation">;</span></span><br><span class="line">    <span class="keyword">private</span> <span class="variable">$age</span><span class="punctuation">;</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">function</span> <span class="title.function_">__set</span><span class="punctuation">(</span><span class="variable">$key</span><span class="punctuation">,</span> <span class="variable">$value</span><span class="punctuation">)</span></span><br><span class="line">    <span class="punctuation">{</span></span><br><span class="line">        <span class="variable">$this</span><span class="operator">-&gt;</span><span class="attr">name</span> <span class="operator">=</span> <span class="variable">$value</span><span class="punctuation">;</span></span><br><span class="line">    <span class="punctuation">}</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">function</span> <span class="title.function_">__invoke</span><span class="punctuation">(</span><span class="variable">$id</span><span class="punctuation">)</span></span><br><span class="line">    <span class="punctuation">{</span></span><br><span class="line">        <span class="variable">$name</span> <span class="operator">=</span> <span class="variable">$this</span><span class="operator">-&gt;</span><span class="attr">id</span><span class="punctuation">;</span></span><br><span class="line">        <span class="variable">$name</span><span class="operator">-&gt;</span><span class="attr">name</span> <span class="operator">=</span> <span class="variable">$id</span><span class="punctuation">;</span></span><br><span class="line">        <span class="variable">$name</span><span class="operator">-&gt;</span><span class="attr">age</span> <span class="operator">=</span> <span class="variable">$this</span><span class="operator">-&gt;</span><span class="attr">name</span><span class="punctuation">;</span></span><br><span class="line">    <span class="punctuation">}</span></span><br><span class="line"><span class="punctuation">}</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">class</span> <span class="title.class_">PersonC</span> <span class="keyword">extends</span> Person</span><br><span class="line"><span class="punctuation">{</span></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">function</span> <span class="title.function_">check</span><span class="punctuation">(</span><span class="variable">$age</span><span class="punctuation">)</span></span><br><span class="line">    <span class="punctuation">{</span></span><br><span class="line">        <span class="punctuation">(</span><span class="variable">$this</span><span class="operator">-&gt;</span><span class="attr">name</span><span class="punctuation">)(</span><span class="variable">$age</span><span class="punctuation">);</span></span><br><span class="line">    <span class="punctuation">}</span></span><br><span class="line"></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">function</span> <span class="title.function_">__wakeup</span><span class="punctuation">()</span></span><br><span class="line">    <span class="punctuation">{</span></span><br><span class="line">        <span class="variable">$name</span> <span class="operator">=</span> <span class="variable">$this</span><span class="operator">-&gt;</span><span class="attr">id</span><span class="punctuation">;</span></span><br><span class="line">        <span class="variable">$name</span><span class="operator">-&gt;</span><span class="attr">age</span> <span class="operator">=</span> <span class="variable">$this</span><span class="operator">-&gt;</span><span class="attr">age</span><span class="punctuation">;</span></span><br><span class="line">        <span class="variable">$name</span><span class="punctuation">(</span><span class="variable">$this</span><span class="punctuation">);</span></span><br><span class="line">    <span class="punctuation">}</span></span><br><span class="line"><span class="punctuation">}</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span><span class="punctuation">(</span><span class="built_in">isset</span><span class="punctuation">(</span><span class="variable">$_GET</span><span class="punctuation">[</span><span class="string">&#x27;person&#x27;</span><span class="punctuation">]))</span></span><br><span class="line"><span class="punctuation">{</span></span><br><span class="line">    <span class="variable">$person</span> <span class="operator">=</span> <span class="built_in">unserialize</span><span class="punctuation">(</span><span class="variable">$_GET</span><span class="punctuation">[</span><span class="string">&#x27;person&#x27;</span><span class="punctuation">]);</span></span><br><span class="line"><span class="punctuation">}</span></span><br><span class="line"></span><br></pre></td></tr></table></figure>
+<p>虽然有点长，但是里面的逻辑结构还是很清晰的，一点一点理清楚即可，我是初学，就用手写的方法记录一下（够古法吗）：</p>
+<p><img src="/img/php%E5%8F%8D%E5%BA%8F%E5%88%97%E5%8C%96/1798168139951.png" alt="1798168139951"></p>
+<p>cat /flag只是举个例子，这题最后的flag应该是在环境变量里读的，把c的age改成echo $FLAG即可。</p>
+  </div>
+
+  <nav class="post-nav">
+    <a class="next" href="/2026/12/23/e博杯/">e博杯部分题目分析 →</a>
+  </nav>
+</article>
+
+<script>window.MathJax = undefined;</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.querySelector('.post-body'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© 2026 Estelle · CTF & My Life</span>
+  </div>
+</footer>
+</body>
+</html>
